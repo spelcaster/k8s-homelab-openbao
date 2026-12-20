@@ -1,0 +1,53 @@
+name: homelab-openbao
+
+services:
+  openbao:
+    image: openbao/openbao:${OPENBAO_VERSION}
+    restart: unless-stopped
+
+    command:
+      - server
+      - -config=/openbao/config/openbao.hcl
+
+    ports:
+      - "127.0.0.1:8200:8200"
+      - "${OPENBAO_BIND_IP}:8200:8200"
+
+    environment:
+      BAO_ADDR: https://127.0.0.1:8200
+      BAO_CACERT: /openbao/tls/ca.crt
+      SKIP_CHOWN: "true"
+      SKIP_SETCAP: "true"
+
+    volumes:
+      - ./config/openbao.hcl:/openbao/config/openbao.hcl:ro
+      - ${HOME}/.local/share/homelab-openbao/tls:/openbao/tls:ro
+      - openbao-data:/openbao/file
+      - openbao-logs:/openbao/logs
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    networks:
+      - openbao
+
+volumes:
+  openbao-data:
+    name: homelab-openbao-data
+
+  openbao-logs:
+    name: homelab-openbao-logs
+
+networks:
+  openbao:
+    driver: bridge
